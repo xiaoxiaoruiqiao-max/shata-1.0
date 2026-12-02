@@ -79,12 +79,12 @@ function renderDual(){
   error.textContent="显示最后一组共同核对的历史净值。新一日数据齐全后自动续算。";
   shadowBooks.forEach((book,i)=>{
     const panel=el("history-"+book.id), ranking=dualData.ranks[book.id];
-    panel.querySelector(".dual-score-date").textContent="最新动量 "+dualData.rank_as_of+" · "+
-      (ranking.length===4?"第一名 "+shadowAsset(ranking[0].symbol):"等待四只 ETF 行情");
+    panel.querySelector(".dual-score-date").textContent="最新信号 "+dualData.rank_as_of+" · "+
+      (ranking.length===4?"第一名 "+shadowAsset(ranking[0].symbol)+(ranking[0].target_weight!=null?" (建议仓 "+(ranking[0].target_weight*100).toFixed(0)+"%)":""):"等待四只 ETF 行情");
     panel.querySelector(".dual-numbers").innerHTML=[
       ["区间累计收益",last.books[i].return],["区间最大回撤",Math.min(...dualRows.map(r=>r.books[i].drawdown))]
     ].map(([key,value])=>'<div class="metric"><dt>'+key+'</dt><dd>'+valueHTML(value)+'</dd></div>').join("");
-    panel.querySelector("ol").innerHTML=ranking.map(a=>'<li><span>'+shadowAsset(a.symbol)+'</span><span>'+percent(a.score)+'</span></li>').join("");
+    panel.querySelector("ol").innerHTML=ranking.map(a=>'<li><span>'+shadowAsset(a.symbol)+'</span><span>'+(a.rank!=null?'均排 '+a.rank.toFixed(2)+' · 仓 '+(a.target_weight*100).toFixed(0)+'% · ':'')+percent(a.score)+'</span></li>').join("");
   });
   drawDual();
 }

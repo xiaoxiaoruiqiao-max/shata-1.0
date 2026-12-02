@@ -6,8 +6,8 @@ from unittest.mock import patch
 import dashboard
 import shadow
 
-DAY = "2026-11-16"
-NEXT = "2026-11-17"
+DAY = "2026-12-01"
+NEXT = "2026-12-02"
 GOLD, NAS, GROWTH, SSE = shadow.POOLS["original"]
 RED = shadow.DIV
 EMPTY_ACTIONS = {s:{"dividends":[], "splits":{}} for s in shadow.SYMBOLS}
@@ -72,7 +72,7 @@ class ForwardComparison(unittest.TestCase):
     def test_quote_validation_is_point_in_time(self):
         q=[""]*82
         for i,v in {2:"513100",3:"2.059",6:"20000",9:"2.058",10:"120",
-                    19:"2.059",20:"85",30:"20261116093512",47:"2.200",48:"1.800",77:"2.95",78:"2.0000"}.items():
+                    19:"2.059",20:"85",30:"20261201093512",47:"2.200",48:"1.800",77:"2.95",78:"2.0000"}.items():
             q[i]=v
         a=[""]*33
         for i,v in {8:"2000000",10:"13100",11:"2.058",20:"8000",21:"2.059",
@@ -92,8 +92,9 @@ class ForwardComparison(unittest.TestCase):
         when = datetime.fromisoformat(DAY+"T18:17:00+08:00")
         closes = {s:(history[-1][s+"_close"],history[-1][s+"_close"],1) for s in dashboard.ETF}
         last = dashboard.append_day(history,DAY,closes,1,{s:({}, {}) for s in dashboard.ETF})
-        red_data = {dashboard.SEED:(3.374,3.374,100),DAY:(3.38,3.38,100)}
-        clean = {"start":DAY, "red":data["red"][:26], "days":[], "pending":{},
+        red_last = data["red"][-1][1]
+        red_data = {dashboard.SEED:(red_last,red_last,100),DAY:(round(red_last*1.005,3),round(red_last*1.005,3),100)}
+        clean = {"start":DAY, "red":list(data["red"]), "days":[], "pending":{},
                  "actions":None, "checked_at":None, "error":None}
         with patch.object(dashboard,"read_state",return_value={"status":"ok","extra":[last]}), \
              patch.object(dashboard,"tencent",return_value=red_data), patch.object(dashboard,"sina",return_value=red_data), \
@@ -107,6 +108,22 @@ class ForwardComparison(unittest.TestCase):
         self.assertTrue(ready)
         self.assertEqual(asof,DAY)
         self.assertEqual({v["symbol"] for v in ranks["dividend"]}-{v["symbol"] for v in ranks["original"]},{RED})
+
+    def test_shata2_partial_vol_target_and_deadband(self):
+        frames = {f"09:{m}":{RED:quote(m)} for m in range(35,40)}
+        # Buy 50% target weight from cash
+        half = shadow.replay_day(shadow.blank(), DAY, RED, frames, {RED:2.0}, EMPTY_ACTIONS, target_weight=0.5)
+        self.assertEqual(half["holding"], RED)
+        self.assertAlmostEqual(half["weight"], 0.5, delta=0.01)
+        self.assertAlmostEqual(half["applied_weight"], 0.5)
+        # Small target_weight drift (<5% deadband) should hold without trading
+        held = shadow.replay_day(half, NEXT, RED, frames, {RED:2.0}, EMPTY_ACTIONS, target_weight=0.53)
+        self.assertEqual(held["filled"], [])
+        self.assertEqual(held["qty"], half["qty"])
+        # Large target_weight drop (>=5% deadband) should trim position
+        trimmed = shadow.replay_day(half, NEXT, RED, frames, {RED:2.0}, EMPTY_ACTIONS, target_weight=0.3)
+        self.assertTrue(trimmed["filled"] and all(f["side"]=="sell" for f in trimmed["filled"]))
+        self.assertAlmostEqual(trimmed["weight"], 0.3, delta=0.01)
 
 
 if __name__ == "__main__":

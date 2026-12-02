@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="四只 ETF 的动量轮动信号、历史净值与持仓日历">
-<link rel="icon" href="mark.svg"><link rel="stylesheet" href="styles.css?v=9"><script defer src="app.js?v=9"></script><script defer src="pilot.js?v=9"></script><script defer src="shadow.js?v=9"></script><script defer src="dividend.js?v=9"></script><script defer src="dual.js?v=9"></script><script defer src="momentum.js?v=9"></script>
-<title>ETF 动量看板</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="styles.css?v=10"><script defer src="app.js?v=10"></script><script defer src="pilot.js?v=10"></script><script defer src="shadow.js?v=10"></script><script defer src="dividend.js?v=10"></script><script defer src="dual.js?v=10"></script><script defer src="momentum.js?v=10"></script>
+<title>沙塔2.0 · ETF 动量看板</title>
 </head>
 <body>
-<header class="top"><div class="top-inner"><a class="brand" href="#overview"><img src="mark.svg" alt="" width="28" height="28">ETF 动量看板</a><nav aria-label="导航"><a href="#overview">总览</a><a href="#dual-history">双版历史</a><a href="#shadow">并行模拟</a><a href="#pilot">实盘试验</a><a href="#calendar">持仓日历</a><a href="#annual">年度收益</a><a href="#trades">模拟交易</a></nav><span id="status" class="status" role="status">读取行情</span></div></header>
+<header class="top"><div class="top-inner"><a class="brand" href="#overview"><img src="mark.svg" alt="" width="28" height="28">沙塔2.0 · ETF 动量看板</a><nav aria-label="导航"><a href="#overview">总览</a><a href="#dual-history">双版历史</a><a href="#shadow">并行模拟</a><a href="#pilot">实盘试验</a><a href="#calendar">持仓日历</a><a href="#annual">年度收益</a><a href="#trades">模拟交易</a></nav><span id="status" class="status" role="status">读取行情</span></div></header>
 <main>
 <section id="overview" aria-labelledby="title">
-<div class="intro"><div><h1 id="title">四资产动量轮动</h1><p id="coverage">读取历史行情…</p></div><div class="method">25 日加权动量<span>收盘打分 · 次日上午执行</span></div></div>
+<div class="intro"><div><h1 id="title">沙塔2.0 · 四资产动量轮动</h1><p id="coverage">读取历史行情…</p></div><div class="method">20/25/30 排名均值 · 18% 波动目标<span>5% 死区控仓 · 收盘打分 · 次日上午执行</span></div></div>
 <div id="warning" class="warning" role="status" hidden></div>
 <div class="hero">
 <article class="card signal-card"><div class="section-head"><div><h2>下一交易日信号</h2><p id="signal-date">等待行情</p></div></div><div id="signal"></div><div id="ranking"></div><p class="caption" id="signal-note"></p></article>
@@ -31,7 +31,7 @@
 <div id="ranges-red" class="segmented range-row" aria-label="红利版曲线区间"></div>
 <div id="chart-wrap-red" class="chart-wrap"><canvas id="chart-red" tabindex="0" aria-label="红利版净值图。点按或用左右方向键查看交易日"></canvas><div id="chart-tip-red" class="chart-tip" hidden></div></div>
 <div class="chart-footer"><span id="strategy-key-red" class="key strategy">红利版 ETF 轮动</span><span id="benchmark-key-red" class="key benchmark">沪深300价格指数</span><label class="scale"><input id="log-scale-red" type="checkbox"> 对数刻度</label></div>
-<p class="caption">红利版自 2013-09-02 起，初始净值 1；沪深300以此前一交易日收盘归一。上证180原版保留 2013 年 1 月起的历史口径。</p>
+<p class="caption">红利版自 2013-09-09 起（满足 30 日窗口预热），初始净值 1；沪深300以此前一交易日收盘归一。两版均采用沙塔2.0规则（20/25/30排名均值 + 18%波动目标 + 5%调仓死区）。</p>
 </section>
 
 <section id="dual-history" class="card section-card" aria-labelledby="dual-title">
@@ -82,9 +82,9 @@
 </article>
 <article class="desk-panel"><h3>加仓审查</h3><p id="review-info">需先登记试验起始日。</p><ul class="checks" id="review-checks"></ul></article>
 </div>
-<details class="rules" open><summary>实盘规则 <span>v1.0 · 北京时间</span></summary>
+<details class="rules" open><summary>实盘规则 <span>v2.0 · 北京时间</span></summary>
 <ol id="operating-rules">
-<li><b>生成信号。</b> 用上一交易日已核对的收盘，按 25 日加权动量选第一名。全部得分为负时仍选第一名。目标与持仓相同则持有，只有该标的在试验中有未成交余量时才考虑补齐。缺行情、信号过期或交易日不明时暂停换仓。</li>
+<li><b>生成信号与仓位（沙塔2.0）。</b> 用上一交易日已核对的收盘，分别计算 20/25/30 日加权动量并在池内排名（1~4），取三窗口平均排名第一名（同分按均值打破平局）。目标仓位 = clip(18% / 近20日年化波动率, 20%, 100%)，剩余资金停泊现金或短融/货币 ETF。换标立刻执行；同标时仅当目标仓位与上次执行仓位偏离 ≥ 5% 才加减仓。</li>
 <li><b>下单与撤单。</b> 09:35 核对两腿可交易、可卖份额、价差和当日公告。每腿买卖价差须不超过 0.30%，限价相对 09:35 可成交报价最多让价 0.20%，按 0.001 元向保护方向取整。每单最多 10 万元，买入按 100 份向下取整，预留费用。先卖旧仓，旧仓全部成交后，按券商实际可用资金买新仓。09:50 撤销未成交余单并核对券商撤单结果。</li>
 <li><b>纳指溢价。</b> 513100 买入价除以当日券商所示有效参考净值减 1，<strong>达到 3.00% 就不买</strong>。参考净值缺失、过时或与有效估值明显偏离也跳过。第一名买不进时不买第二名。收盘溢价和盘中参考净值用途不同，页面的收盘提示不能代替发单前核对。已持有纳指卖出不受 3% 门槛限制。</li>
 <li><b>停牌和部分成交。</b> 下单前任一腿停牌、涨跌停排队、报价或流动性不合格，原持仓保留。旧仓只卖了一部分，剩余旧仓和现金过夜。旧仓已清但新仓买不到，保留现金，已买的份额照实记账。次日按新信号重判，不沿用昨日委托，不在窗外追单。</li>

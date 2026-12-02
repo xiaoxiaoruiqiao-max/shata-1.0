@@ -11,7 +11,7 @@ class PilotTrial(unittest.TestCase):
         self.buy = self.event("buy", "2026-11-11", symbol="sz159915", qty=170_000, price=2.5, fee=85, reference=2.5)
 
     def event(self, kind, day, **fields):
-        return pilot.event({"kind":kind, "date":day, "time":"09:36"} | fields, date(2026,11,16), dashboard.trading_day)
+        return pilot.event({"kind":kind, "date":day, "time":"09:36"} | fields, date(2026,12,1), dashboard.trading_day)
 
     def test_partial_sale_cash_and_single_position(self):
         partial = self.event("sell", "2026-11-12", symbol="sz159915", qty=70_000, price=2.6, fee=36.4, reference=2.6)
@@ -40,18 +40,18 @@ class PilotTrial(unittest.TestCase):
         outcome = pilot.evaluate([self.start, self.buy], rows)
         self.assertTrue(outcome["stop"])
         self.assertEqual(outcome["daily"][-1][5], "sz159915")
-        self.assertEqual(outcome["daily"][-1][0], "2026-11-13")
+        self.assertEqual(outcome["daily"][-1][0], dashboard.SEED)
         self.assertTrue(all(check[2] is None or isinstance(check[2], str) for check in outcome["checks"]))
 
     def test_stale_and_pending_market_data(self):
         rows = dashboard.load_history()
         state = {"extra":[], "checked_at":None, "status":"ok", "error":None, "premium":None}
-        clock = datetime(2026,11,16,9,35,tzinfo=dashboard.CHINA)
-        start = self.event("start", "2026-11-16")
+        clock = datetime(2026,12,1,9,35,tzinfo=dashboard.CHINA)
+        start = self.event("start", "2026-12-01")
         result = dashboard.dashboard(rows, state, [start], now=clock)
         self.assertTrue(result["signal_ready"])
         self.assertTrue(result["pilot"]["lagging"])
-        self.assertEqual(result["next_session"], "2026-11-16")
+        self.assertEqual(result["next_session"], "2026-12-01")
         self.assertFalse(dashboard.dashboard(rows, state, now=clock.replace(hour=18, minute=15))["signal_ready"])
 
 

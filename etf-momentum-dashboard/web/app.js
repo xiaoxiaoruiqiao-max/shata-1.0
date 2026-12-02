@@ -102,11 +102,15 @@ function signal() {
   const warning=el("warning");
   warning.hidden=!stale;
   if(stale)warning.textContent="当前显示 "+data.as_of+" 的历史行情。"+(data.error||"下一次可执行信号尚未确认。")+" 暂停新买入。";
-  el("signal").innerHTML = '<div class="signal"><span>'+(stale?"上次排名第一":"动量排名第一")+
-    '</span><strong>'+assetHTML(data.target)+'</strong><small>'+assets[data.target][1]+' · 实盘 '+label(data.pilot.holding)+"</small></div>";
-  const sorted=data.assets.slice().sort((a,b)=>b.score-a.score);
-  el("ranking").innerHTML = '<div class="rank-head"><span>ETF</span><span>动量分数</span><span>近25日</span></div>'+
-    sorted.map(a=>'<div class="rank"><span>'+assetHTML(a.symbol)+'</span><span>'+valueHTML(a.score)+'</span><span>'+valueHTML(a.ret25)+'</span></div>').join("");
+  const actionText = data.action_mode === "switch" ? "建议换仓" : data.action_mode === "resize" ? "仓位偏离≥5%，建议调仓" : "5%死区内，继续持有";
+  const weightText = data.target_weight != null ? "建议仓位 "+(data.target_weight*100).toFixed(1)+"%" : "";
+  const volText = data.target_vol != null ? "20日波动 "+(data.target_vol*100).toFixed(1)+"%" : "";
+  el("signal").innerHTML = '<div class="signal"><span>'+(stale?"上次排名第一":"20/25/30 排名第一")+
+    '</span><strong>'+assetHTML(data.target)+'</strong><small>'+assets[data.target][1]+' · '+weightText+
+    (volText ? ' ('+volText+')' : '')+' · '+actionText+' · 实盘 '+label(data.pilot.holding)+"</small></div>";
+  const sorted=data.assets.slice().sort((a,b)=>(b.rank??b.score)-(a.rank??a.score)||(b.score-a.score));
+  el("ranking").innerHTML = '<div class="rank-head"><span>ETF</span><span>20/25/30均排 · 建议仓</span><span>25日动量</span></div>'+
+    sorted.map(a=>'<div class="rank"><span>'+assetHTML(a.symbol)+'</span><span class="number">'+(a.rank!=null?a.rank.toFixed(2):"—")+' · '+(a.target_weight!=null?(a.target_weight*100).toFixed(0)+"%":"—")+'</span><span>'+valueHTML(a.score)+'</span></div>').join("");
   const notes=[];
   if(!data.next_session && !stale)notes.push("下一交易日日期待交易所日历确认。");
   if(sorted[0].score<0)notes.push("四只得分均为负，原规则仍选最高分。");

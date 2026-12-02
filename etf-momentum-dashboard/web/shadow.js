@@ -59,8 +59,8 @@ function renderShadow(info){
   el("shadow-update").textContent=timing.join(" · ");
   el("shadow-cards").innerHTML=shadowBooks.map(b=>{
     const daily=info.latest[b.id], ranking=info.ranks[b.id];
-    const target=ranking.length===4 ? shadowAsset(ranking[0].symbol):"待核对";
-    const state=daily?.stopped?("止线 "+daily.stopped+(daily.holding?" · 待退出":" · 已退出")):"收盘持仓 "+(daily?shadowAsset(daily.holding):"空仓");
+    const target=ranking.length===4 ? shadowAsset(ranking[0].symbol)+(ranking[0].target_weight!=null?" ("+(ranking[0].target_weight*100).toFixed(0)+"%)":""):"待核对";
+    const state=daily?.stopped?("止线 "+daily.stopped+(daily.holding?" · 待退出":" · 已退出")):"收盘持仓 "+(daily?shadowAsset(daily.holding)+(daily.weight!=null?" "+(daily.weight*100).toFixed(0)+"%":""):"空仓");
     return '<article class="shadow-book" style="--book:'+b.color+'"><h3>'+b.title+
       ' <small>'+b.code+'</small></h3><span class="shadow-caption">'+(info.next_session?"下一交易日排名第一":"最近已核对排名第一")+
       '</span><strong class="shadow-signal">'+target+'</strong><p class="shadow-caption">'+state+'</p>'+
